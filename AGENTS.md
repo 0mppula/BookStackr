@@ -56,4 +56,5 @@ Goodreads has no public API for this, so a markup change can break the parsing. 
 - Category values are lowercase, labels are title case.
 - Reuse `TextInput`, `SelectInput` and the existing CSS variables before adding new UI.
 - Tests sit next to the code as `*.test.ts`. Jest only finds tests under `src`, so tests for `netlify/lib` are in `src/helpers`. Tests must not call Goodreads.
+- `src/App.test.tsx` covers the main user flows through the whole app. Tests replace Firebase and the mock books with `jest.mock` and the files in the `__mocks__` folders, so they never connect to Firebase.
 - Feature branches are named `FEATURE/<short-description>`.
