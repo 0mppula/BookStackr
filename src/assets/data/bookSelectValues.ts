@@ -40,6 +40,7 @@ export const bookCategories = [
 	{ value: 'novel', label: 'Novel', color: '#00ffff' },
 	{ value: 'crime', label: 'Crime', color: '#e06666' },
 	{ value: 'anthropology', label: 'Anthropology', color: '#4a86e8' },
+	{ value: 'sociology', label: 'Sociology', color: '#00c9a7' },
 	{ value: 'science fiction', label: 'Science Fiction', color: '#ffff00' },
 ] as const;
 

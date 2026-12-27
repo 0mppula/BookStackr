@@ -1,4 +1,4 @@
-import { FC, useRef, useState } from 'react';
+import { FC, useEffect, useRef, useState } from 'react';
 import { RiCloseLine } from 'react-icons/ri';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '../../app/store';
@@ -8,6 +8,7 @@ import { addBook } from '../../features/books/slice';
 import { selectMaxBookIndex } from '../../features/books/selectors';
 import useCloseOnOverlayClickOrEsc from '../../hooks/useCloseOnOverlayClickOrEsc';
 import useFocusTrap from '../../hooks/useFocusTrap';
+import useSuggestedCategories from '../../hooks/useSuggestedCategories';
 import { getInitialBookFormState } from '../FormComponents/FormData';
 import FormGroup from '../FormComponents/FormGroup';
 import { addBookReqBodyType, bookFormDataType, selectItemType } from '../FormComponents/FormTypes';
@@ -25,6 +26,8 @@ const AddBookModal: FC<AddBookModalProps> = ({ modalOpen, setModalOpen }) => {
 	const [formData, setFormData] = useState<bookFormDataType>(() =>
 		getInitialBookFormState(new Date().getFullYear())
 	);
+	// Once the user picks categories by hand, the suggestions no longer touch the field.
+	const [categoryEdited, setCategoryEdited] = useState(false);
 	const maxBookIndex = useSelector((state: RootState) => selectMaxBookIndex(state));
 
 	const outerModalRef = useRef<HTMLDivElement>(null);
@@ -36,6 +39,32 @@ const AddBookModal: FC<AddBookModalProps> = ({ modalOpen, setModalOpen }) => {
 	useFocusTrap(innerModalRef, modalOpen);
 
 	const { author, title, category, readingMedium, yearRead, status } = formData;
+
+	const suggestions = useSuggestedCategories(title.value, author.value, !categoryEdited);
+
+	useEffect(() => {
+		if (categoryEdited) return;
+
+		setFormData((prevState) => ({
+			...prevState,
+			category: {
+				...prevState.category,
+				value: suggestions.categories.length ? [...suggestions.categories] : null,
+				error: suggestions.categories.length ? '' : prevState.category.error,
+			},
+		}));
+	}, [suggestions, categoryEdited]);
+
+	const getCategoryHint = () => {
+		if (categoryEdited) return;
+		if (suggestions.status === 'loading') return 'Looking up categories on Goodreads...';
+		if (suggestions.status === 'error') return 'Goodreads lookup failed, select manually.';
+		if (suggestions.status === 'done') {
+			return suggestions.categories.length
+				? 'Suggested from Goodreads'
+				: 'No matching categories on Goodreads, select manually.';
+		}
+	};
 
 	const handleSubmit = () => {
 		let error = validateForm();
@@ -58,6 +87,7 @@ const AddBookModal: FC<AddBookModalProps> = ({ modalOpen, setModalOpen }) => {
 			dispatch(addBook(bookData));
 			setModalOpen(false);
 			setFormData(() => getInitialBookFormState(new Date().getFullYear()));
+			setCategoryEdited(false);
 		}
 	};
 
@@ -98,6 +128,8 @@ const AddBookModal: FC<AddBookModalProps> = ({ modalOpen, setModalOpen }) => {
 	};
 
 	const handleSelectMultiChange = (e: selectItemType[], field: string) => {
+		if (field === 'category') setCategoryEdited(true);
+
 		const fieldObj = formData[field as keyof bookFormDataType];
 
 		// Set the value of the selection to lowercase.
@@ -176,6 +208,8 @@ const AddBookModal: FC<AddBookModalProps> = ({ modalOpen, setModalOpen }) => {
 							isSearchable
 							required={category.required}
 							error={category.error}
+							isLoading={suggestions.status === 'loading'}
+							hint={getCategoryHint()}
 						/>
 					</FormGroup>
 
