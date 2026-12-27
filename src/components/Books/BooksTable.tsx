@@ -116,8 +116,9 @@ const BooksTable: FC = () => {
 			data,
 			// @ts-ignore
 			autoResetSortBy: false,
+			// Show the most recently added books first.
 			// @ts-ignore
-			initialState: { pageSize: 25 },
+			initialState: { pageSize: 25, sortBy: [{ id: 'index', desc: true }] },
 		},
 		useSortBy,
 		usePagination
@@ -210,7 +211,7 @@ const BooksTable: FC = () => {
 
 				<div>
 					<span>
-						Page {pageIndex + 1} / {pageOptions.length | 1} &nbsp;|&nbsp; Go to page:
+						Page {pageIndex + 1} / {pageOptions.length || 1} &nbsp;|&nbsp; Go to page:
 					</span>
 					<input
 						type="number"

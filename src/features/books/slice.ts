@@ -65,7 +65,7 @@ export const getBooks = createAsyncThunk('books/getBooks', async (_: undefined, 
 			// Get mock books and sort my ascending index order.
 			return [...books]
 				.sort((a, b) => (a.index > b.index ? 1 : -1))
-				.map((book) => ({ ...book, category: book.category.sort() }));
+				.map((book) => ({ ...book, category: [...book.category].sort() }));
 		}
 	} catch (error) {
 		return thunkAPI.rejectWithValue('Error occurred fetching the books.');
