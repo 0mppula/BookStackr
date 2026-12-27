@@ -1,4 +1,4 @@
-import { FC, useEffect, useRef, useState } from 'react';
+import { FC, useLayoutEffect, useRef, useState } from 'react';
 import { RiCloseLine } from 'react-icons/ri';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '../../app/store';
@@ -48,7 +48,8 @@ const AddBookModal: FC<AddBookModalProps> = ({ modalOpen, setModalOpen }) => {
 		!authorEdited || !categoryEdited
 	);
 
-	useEffect(() => {
+	// A layout effect, as a passive one can run after the user's first keystroke and erase it.
+	useLayoutEffect(() => {
 		const { author, categories } = suggestions;
 
 		setFormData((prevState) => ({
