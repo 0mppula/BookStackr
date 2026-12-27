@@ -60,9 +60,9 @@ export const selectQueryFilteredBooks = createSelector([booksStateSelector], (bo
 });
 
 export const selectBookFilters = createSelector([booksStateSelector], (booksState) => {
-	const { statusFilters, yearReadFilters, categoryFilters } = booksState;
+	const { query, statusFilters, yearReadFilters, categoryFilters, sortBy } = booksState;
 
-	return { statusFilters, yearReadFilters, categoryFilters };
+	return { query, statusFilters, yearReadFilters, categoryFilters, sortBy };
 });
 
 export const selectBooksTableSelectFilterOptions = createSelector(

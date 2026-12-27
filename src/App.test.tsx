@@ -1,8 +1,8 @@
 import { configureStore } from '@reduxjs/toolkit';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, NavigateFunction, useLocation, useNavigate } from 'react-router-dom';
 
 import App from './App';
 import authReducer from './features/auth/slice';
@@ -13,6 +13,17 @@ jest.mock('./assets/data/books');
 // Chart.js needs a real canvas, which jsdom does not have.
 jest.mock('./components/Stats/StatsCharts', () => () => null);
 
+let url: string;
+let navigate: NavigateFunction;
+
+// Exposes the current URL and navigation of the router to the tests.
+const RouterSpy = () => {
+	const { pathname, search } = useLocation();
+	url = pathname + search;
+	navigate = useNavigate();
+	return null;
+};
+
 const renderApp = async (path = '/books') => {
 	const store = configureStore({ reducer: { books: booksReducer, auth: authReducer } });
 
@@ -20,6 +31,7 @@ const renderApp = async (path = '/books') => {
 		<Provider store={store}>
 			<MemoryRouter initialEntries={[path]}>
 				<App />
+				<RouterSpy />
 			</MemoryRouter>
 		</Provider>
 	);
@@ -93,6 +105,107 @@ describe('books page', () => {
 		userEvent.click(screen.getByRole('button', { name: 'Clear all filters' }));
 		expect(row('Dune')).toBeInTheDocument();
 		expect(row('Atomic Habits')).toBeInTheDocument();
+	});
+});
+
+describe('filters in the URL', () => {
+	test('applies the filters of an opened link', async () => {
+		await renderApp('/books?q=frank&status=read&year=2022&category=novel');
+
+		expect(row('Dune')).toBeInTheDocument();
+		expect(row('Meditations')).not.toBeInTheDocument();
+		expect(screen.getByRole('searchbox')).toHaveValue('frank');
+		expect(screen.getByRole('checkbox', { name: 'Read' })).toBeChecked();
+		expect(screen.getByRole('checkbox', { name: 'Reading' })).not.toBeChecked();
+		expect(screen.queryByText('All years')).not.toBeInTheDocument();
+		expect(screen.queryByText('All categories')).not.toBeInTheDocument();
+	});
+
+	test('writes every filter to the URL and removes them when cleared', async () => {
+		await renderApp('/books?ref=mail');
+		const choose = (current: string, option: string) => {
+			// eslint-disable-next-line testing-library/no-node-access
+			const container = screen.getByText(current).closest('.react-select-container');
+			const input = within(container as HTMLElement).getByRole('combobox');
+			fireEvent.keyDown(input, { key: 'ArrowDown' });
+			userEvent.click(within(container as HTMLElement).getByText(option));
+		};
+
+		choose('All years', '2022');
+		choose('All categories', 'science fiction');
+		userEvent.type(screen.getByRole('searchbox'), 'dune');
+		// Right after typing, so that the delayed search must not undo it.
+		userEvent.click(screen.getByRole('checkbox', { name: 'Reading' }));
+
+		const filters = 'q=dune&status=read&status=want+to+read&year=2022&category=science+fiction';
+		await waitFor(() => expect(url).toBe(`/books?ref=mail&${filters}`));
+		expect(row('Dune')).toBeInTheDocument();
+
+		userEvent.click(screen.getByRole('button', { name: 'Clear all filters' }));
+		expect(url).toBe('/books?ref=mail');
+		expect(screen.getByRole('searchbox')).toHaveValue('');
+		expect(row('Atomic Habits')).toBeInTheDocument();
+	});
+
+	test('keeps the filters when returning from the stats page', async () => {
+		await renderApp('/books?q=dune&status=read');
+
+		userEvent.click(screen.getByRole('link', { name: 'Stats' }));
+		expect(url).toBe('/stats');
+
+		userEvent.click(screen.getByRole('link', { name: 'Books' }));
+		expect(url).toBe('/books?q=dune&status=read');
+		expect(screen.getByRole('searchbox')).toHaveValue('dune');
+		expect(row('Meditations')).not.toBeInTheDocument();
+	});
+
+	test('keeps the sort order through the stats page and when clearing the filters', async () => {
+		const titles = () =>
+			screen
+				.getAllByRole('row')
+				.slice(1)
+				.map((row) => within(row).getAllByRole('cell')[2].textContent);
+		const header = (name: RegExp) => screen.getByRole('columnheader', { name });
+
+		await renderApp('/books?year=2023&sort=title');
+		expect(titles()).toEqual(['Atomic Habits', 'Meditations']);
+
+		userEvent.click(header(/^Title/));
+		expect(url).toBe('/books?year=2023&sort=-title');
+		expect(titles()).toEqual(['Meditations', 'Atomic Habits']);
+
+		userEvent.click(screen.getByRole('link', { name: 'Stats' }));
+		userEvent.click(screen.getByRole('link', { name: 'Books' }));
+		userEvent.click(screen.getByRole('button', { name: 'Clear all filters' }));
+		expect(url).toBe('/books?sort=-title');
+		expect(titles()).toEqual(['Meditations', 'Dune', 'Atomic Habits']);
+
+		userEvent.click(header(/^Year/));
+		userEvent.click(header(/^Title/), { shiftKey: true });
+		expect(url).toBe('/books?sort=year&sort=title');
+		expect(titles()).toEqual(['Dune', 'Atomic Habits', 'Meditations']);
+
+		userEvent.click(header(/^Edit/));
+		expect(url).toBe('/books?sort=year&sort=title');
+	});
+
+	test('follows the back button', async () => {
+		await renderApp('/books?q=dune');
+		act(() => navigate('/books?q=meditations'));
+		expect(screen.getByRole('searchbox')).toHaveValue('meditations');
+
+		act(() => navigate(-1));
+		expect(screen.getByRole('searchbox')).toHaveValue('dune');
+		expect(row('Dune')).toBeInTheDocument();
+		expect(row('Meditations')).not.toBeInTheDocument();
+	});
+
+	test('keeps a space at the end of the search while typing', async () => {
+		await renderApp();
+		userEvent.type(screen.getByRole('searchbox'), 'atomic ');
+
+		await waitFor(() => expect(url).toBe('/books?q=atomic'));
+		expect(screen.getByRole('searchbox')).toHaveValue('atomic ');
 	});
 });
 

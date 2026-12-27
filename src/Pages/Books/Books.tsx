@@ -7,11 +7,13 @@ import BooksTable from '../../components/Books/BooksTable';
 import BooksTableTools from '../../components/Books/BooksTableTools';
 import { selectBooksMessageAndError } from '../../features/books/selectors';
 import { resetMessageAndError } from '../../features/books/slice';
+import useBookFilterParams from '../../hooks/useBookFilterParams';
 import { useTitle } from '../../hooks/useTitle';
 import './styles.css';
 
 const Books: FC = () => {
 	useTitle('Books');
+	const updateFilters = useBookFilterParams();
 
 	const { message, error } = useSelector((state: RootState) => selectBooksMessageAndError(state));
 
@@ -34,9 +36,9 @@ const Books: FC = () => {
 
 	return (
 		<>
-			<BooksTableTools />
+			<BooksTableTools updateFilters={updateFilters} />
 
-			<BooksTable />
+			<BooksTable updateFilters={updateFilters} />
 		</>
 	);
 };

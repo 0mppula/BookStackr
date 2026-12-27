@@ -1,42 +1,41 @@
 import { format } from 'date-fns';
-import { FC, useEffect, useState } from 'react';
+import { FC, useEffect, useRef, useState } from 'react';
 import { CSVLink } from 'react-csv';
 import { FaBook, FaCircleNotch, FaFileDownload, FaFilter, FaPlus } from 'react-icons/fa';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { RootState } from '../../app/store';
-import { bookCategories } from '../../assets/data/bookSelectValues';
 import { bookStatusType } from '../../assets/data/books';
 import {
 	selectBookFilters,
 	selectBooksTableSelectFilterOptions,
 	selectQueryFilteredBooks,
 } from '../../features/books/selectors';
-import {
-	resetAllFilters,
-	setCategoryFilters,
-	setQuery,
-	setStatusFilters,
-	setYearReadFilters,
-} from '../../features/books/slice';
+import { defaultBookFilters } from '../../helpers/bookFilterParams';
+import { updateBookFiltersType } from '../../hooks/useBookFilterParams';
 import { selectItemType } from '../FormComponents/FormTypes';
 import SelectInput from '../FormComponents/SelectInput';
 import AddBookModal from '../Modals/AddBookModal';
 import CustomCheckbox from './CustomCheckbox';
 
-const BooksTableTools: FC = () => {
+interface BooksTableToolsProps {
+	updateFilters: updateBookFiltersType;
+}
+
+const BooksTableTools: FC<BooksTableToolsProps> = ({ updateFilters }) => {
 	const [canGenerateCSV, setCanGenerateCSV] = useState(true);
 	const [addModalOpen, setAddModalOpen] = useState<boolean>(false);
-	const [internalQuery, setInternalQuery] = useState('');
 
 	const books = useSelector((state: RootState) => selectQueryFilteredBooks(state));
-	const { statusFilters, yearReadFilters, categoryFilters } = useSelector((state: RootState) =>
-		selectBookFilters(state)
+	const { query, statusFilters, yearReadFilters, categoryFilters, sortBy } = useSelector(
+		(state: RootState) => selectBookFilters(state)
 	);
 	const { yearReadFilterOptions, categoryFilterOptions } = useSelector((state: RootState) =>
 		selectBooksTableSelectFilterOptions(state)
 	);
 
-	const dispatch = useDispatch();
+	// The search as typed, which is applied after a short delay.
+	const [internalQuery, setInternalQuery] = useState(query);
+	const appliedQuery = useRef(query);
 
 	const defaultYearReadFilterIsSelected = yearReadFilters.some((filter) => filter.value === null);
 	const defaultCategoryFilterIsSelected = categoryFilters.some((filter) => filter.value === null);
@@ -49,12 +48,25 @@ const BooksTableTools: FC = () => {
 	].some((condition) => condition);
 
 	useEffect(() => {
+		// Show a search that came from the URL, but never overwrite what the user is typing.
+		if (query !== appliedQuery.current) {
+			appliedQuery.current = query;
+			setInternalQuery(query);
+		}
+	}, [query]);
+
+	useEffect(() => {
+		const newQuery = internalQuery.trim();
+		if (newQuery === query) return;
+
 		let bounce = setTimeout(() => {
-			dispatch(setQuery(internalQuery.trim()));
+			appliedQuery.current = newQuery;
+			updateFilters({ query: newQuery });
 		}, 250);
 
 		return () => clearTimeout(bounce);
-	}, [internalQuery]);
+		// updateFilters changes with the URL, so the delayed update never restores outdated filters.
+	}, [internalQuery, query, updateFilters]);
 
 	const handleDebounce = (e: React.ChangeEvent<HTMLInputElement>) => {
 		setInternalQuery(e.target.value);
@@ -67,17 +79,17 @@ const BooksTableTools: FC = () => {
 			? [...statusFilters].filter((f) => f !== filterName)
 			: [...statusFilters, filterName];
 
-		dispatch(setStatusFilters(newFilters));
+		updateFilters({ statusFilters: newFilters });
 	};
 
 	const handleSelectMultiChange = (e: selectItemType[], field: string) => {
 		if (e.length === 0 && field === 'yearReadFilter') {
-			dispatch(setYearReadFilters([{ label: 'All years', value: null }]));
+			updateFilters({ yearReadFilters: defaultBookFilters.yearReadFilters });
 			return;
 		}
 
 		if (e.length === 0 && field === 'categoryFilter') {
-			dispatch(setCategoryFilters([{ label: 'All categories', value: null }]));
+			updateFilters({ categoryFilters: defaultBookFilters.categoryFilters });
 			return;
 		}
 
@@ -87,24 +99,11 @@ const BooksTableTools: FC = () => {
 		}
 
 		if (field === 'categoryFilter') {
-			// In addition to setting the category filters, assign a color to each category.
-			dispatch(
-				setCategoryFilters(
-					e.map((option) => {
-						return {
-							label: option.label,
-							value: option.value,
-							color: bookCategories.find(
-								(category) => category.value === option.value
-							)?.color,
-						};
-					})
-				)
-			);
+			updateFilters({ categoryFilters: e });
 		}
 
 		if (field === 'yearReadFilter') {
-			dispatch(setYearReadFilters(e));
+			updateFilters({ yearReadFilters: e });
 		}
 	};
 
@@ -186,7 +185,8 @@ const BooksTableTools: FC = () => {
 							disabled={!bookFiltersSelected}
 							className="btn-icon"
 							onClick={() => {
-								dispatch(resetAllFilters());
+								// Sorting hides no books, so it is not a filter to clear.
+								updateFilters({ ...defaultBookFilters, sortBy });
 								setInternalQuery('');
 							}}
 						>
