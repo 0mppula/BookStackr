@@ -1,4 +1,4 @@
-import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
 
 import {
 	addDoc,
@@ -11,20 +11,16 @@ import {
 	updateDoc,
 	where,
 } from 'firebase/firestore';
-import { bookStatusType, bookType, books } from '../../assets/data/books';
+import { bookType, books } from '../../assets/data/books';
 import {
 	addBookReqBodyType,
 	editBookReqBodyType,
-	selectItemType,
 } from '../../components/FormComponents/FormTypes';
 import { db } from '../../config/firebase';
+import { bookFiltersType, defaultBookFilters } from '../../helpers/bookFilterParams';
 
-interface booksStateType {
+interface booksStateType extends bookFiltersType {
 	books: bookType[];
-	query: string;
-	statusFilters: bookStatusType[];
-	yearReadFilters: selectItemType[];
-	categoryFilters: selectItemType[];
 	loading: boolean;
 	message: string;
 	error: string;
@@ -32,10 +28,7 @@ interface booksStateType {
 
 const initialState: booksStateType = {
 	books: [],
-	query: '',
-	statusFilters: ['read', 'want to read', 'reading'],
-	yearReadFilters: [{ label: 'All years', value: null }],
-	categoryFilters: [{ label: 'All categories', value: null }],
+	...defaultBookFilters,
 	loading: true,
 	message: '',
 	error: '',
@@ -158,27 +151,13 @@ export const booksSlice = createSlice({
 	name: 'books',
 	initialState,
 	reducers: {
-		setQuery: (state, action) => {
-			state.query = action.payload;
-		},
-		setStatusFilters: (state, action) => {
-			state.statusFilters = action.payload;
-		},
-		setYearReadFilters: (state, action) => {
-			state.yearReadFilters = action.payload;
-		},
-		setCategoryFilters: (state, action) => {
-			state.categoryFilters = action.payload;
+		// Only for useBookFilterParams, which keeps the filters equal to the ones in the URL.
+		setFilters: (state, action: PayloadAction<bookFiltersType>) => {
+			Object.assign(state, action.payload);
 		},
 		resetMessageAndError: (state) => {
 			state.message = '';
 			state.error = '';
-		},
-		resetAllFilters: (state) => {
-			state.query = '';
-			state.statusFilters = ['read', 'want to read', 'reading'];
-			state.yearReadFilters = [{ label: 'All years', value: null }];
-			state.categoryFilters = [{ label: 'All categories', value: null }];
 		},
 	},
 	extraReducers: (builder) => {
@@ -243,12 +222,5 @@ export const booksSlice = createSlice({
 	},
 });
 
-export const {
-	setQuery,
-	resetMessageAndError,
-	setStatusFilters,
-	setYearReadFilters,
-	setCategoryFilters,
-	resetAllFilters,
-} = booksSlice.actions;
+export const { setFilters, resetMessageAndError } = booksSlice.actions;
 export default booksSlice.reducer;

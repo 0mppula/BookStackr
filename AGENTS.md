@@ -51,6 +51,13 @@ The book page (`/book/show/<id>`) also lists genres, but it is not usable: Goodr
 
 Goodreads has no public API for this, so a markup change can break the parsing. The function then returns a 502 and the form asks the user to select manually. Goodreads' `robots.txt` disallows `/work`, so keep requests user-triggered, debounced and cached. Do not add bulk or background crawling.
 
+## Book filters
+
+The search, status, year and category filters of the books page are in the URL, for example
+`/books?q=dune&status=read&year=2022&category=novel&category=war`. Several values repeat the parameter, defaults are left out, and `status=none` means that every status is unchecked.
+
+The URL is the source of truth. Change filters only through `src/hooks/useBookFilterParams.ts`, which updates the URL and then copies it to the store for the selectors. The parsing is in `src/helpers/bookFilterParams.ts`. A new filter must be added to both functions there.
+
 ## Conventions
 
 - Tabs, single quotes, semicolons, and lines up to about 100 characters.

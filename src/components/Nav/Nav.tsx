@@ -10,11 +10,17 @@ import { RootState } from '../../app/store';
 import { googleProvider, auth } from '../../config/firebase';
 import { setLoading } from '../../features/auth/slice';
 import { selectAuthState } from '../../features/auth/selectors';
+import { selectBookFilters } from '../../features/books/selectors';
+import { writeBookFilters } from '../../helpers/bookFilterParams';
 
 const Nav: FC = () => {
 	const [scrolledPastLimit, setScrolledPastLimit] = useState(false);
 
 	const { user } = useSelector((state: RootState) => selectAuthState(state));
+	const bookFilters = useSelector((state: RootState) => selectBookFilters(state));
+
+	// Keep the selected filters when returning to the books page.
+	const booksLink = { pathname: '/books', search: writeBookFilters(bookFilters).toString() };
 
 	const dispatch = useDispatch();
 
@@ -58,7 +64,7 @@ const Nav: FC = () => {
 
 	return (
 		<nav className={`${scrolledPastLimit ? 'scrolled' : ''}`}>
-			<Link className="app-name" to="/">
+			<Link className="app-name" to={booksLink}>
 				<h1>BookStackr</h1>
 			</Link>
 
@@ -67,7 +73,7 @@ const Nav: FC = () => {
 					<li>
 						<NavLink
 							className={({ isActive }) => (isActive ? 'active' : '')}
-							to="/books"
+							to={booksLink}
 						>
 							Books
 						</NavLink>

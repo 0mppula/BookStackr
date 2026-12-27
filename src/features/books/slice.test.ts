@@ -1,17 +1,14 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { addDoc, deleteDoc, doc, getDocs, updateDoc, where } from 'firebase/firestore';
 import { books as mockBooks } from '../../assets/data/books';
+import { bookFiltersType, defaultBookFilters } from '../../helpers/bookFilterParams';
 import authReducer, { signIn, signOut } from '../auth/slice';
 import booksReducer, {
 	addBook,
 	deleteBook,
 	editBook,
 	getBooks,
-	resetAllFilters,
-	setCategoryFilters,
-	setQuery,
-	setStatusFilters,
-	setYearReadFilters,
+	setFilters,
 } from './slice';
 
 jest.mock('../../config/firebase');
@@ -49,15 +46,19 @@ beforeEach(() => {
 	store = makeStore();
 });
 
-test('resets the search and every filter', () => {
+test('sets the search and every filter, and nothing else', () => {
 	const initial = state();
-	store.dispatch(setQuery('dune'));
-	store.dispatch(setStatusFilters(['read']));
-	store.dispatch(setYearReadFilters([{ label: '2022', value: 2022 }]));
-	store.dispatch(setCategoryFilters([{ label: 'novel', value: 'novel' }]));
-	expect(state()).not.toEqual(initial);
+	const filters: bookFiltersType = {
+		query: 'dune',
+		statusFilters: ['read'],
+		yearReadFilters: [{ label: '2022', value: 2022 }],
+		categoryFilters: [{ label: 'novel', value: 'novel' }],
+	};
 
-	store.dispatch(resetAllFilters());
+	store.dispatch(setFilters(filters));
+	expect(state()).toEqual({ ...initial, ...filters });
+
+	store.dispatch(setFilters(defaultBookFilters));
 	expect(state()).toEqual(initial);
 });
 
