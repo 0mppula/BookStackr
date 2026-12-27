@@ -18,6 +18,8 @@ React 18, TypeScript, Redux Toolkit, react-select and Chart.js on Create React A
 
 Firebase reads its config from the `REACT_APP_FIREBASE_*` variables listed in `src/config/firebase.ts`. Put them in `.env`, which is git-ignored. Without real credentials, placeholder values are enough to run the signed-out app, which uses the mock books in `src/assets/data/books.ts`.
 
+GitHub Actions runs the type check and the tests on every pull request (`.github/workflows/tests.yml`).
+
 `npm run build` prints existing ESLint warnings. With `CI=true` those warnings fail the build.
 
 ## Layout
