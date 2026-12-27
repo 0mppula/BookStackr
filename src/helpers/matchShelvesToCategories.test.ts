@@ -17,7 +17,7 @@ test('picks the three most voted app categories and skips unknown shelves', () =
 			sociology: 212,
 			'self-help': 100,
 		})
-	).toEqual(['philosophy', 'psychology', 'politics']);
+	).toEqual(['philosophy', 'psychology', 'sociology']);
 });
 
 test('matches hyphenated shelves and synonyms once per category', () => {
@@ -32,6 +32,6 @@ test('drops categories with a negligible share of the votes', () => {
 });
 
 test('returns nothing when no shelf matches', () => {
-	expect(match({ 'to-read': 10, sociology: 5 })).toEqual([]);
+	expect(match({ 'to-read': 10, essays: 5 })).toEqual([]);
 	expect(match({})).toEqual([]);
 });

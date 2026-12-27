@@ -45,6 +45,8 @@ Rules to preserve:
 
 When adding a category, also add its common Goodreads spellings to `shelfAliases` if they differ from the category value.
 
+The book page (`/book/show/<id>`) also lists genres, but it is not usable: Goodreads answers most automated requests for it with a bot challenge (HTTP 202, empty body). Do not try to bypass that.
+
 Goodreads has no public API for this, so a markup change can break the parsing. The function then returns a 502 and the form asks the user to select manually. Goodreads' `robots.txt` disallows `/work`, so keep requests user-triggered, debounced and cached. Do not add bulk or background crawling.
 
 ## Conventions
