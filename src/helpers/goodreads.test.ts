@@ -1,4 +1,5 @@
-import { parseShelves, pickBook } from '../../netlify/lib/goodreads';
+/** @jest-environment node */
+import { getBookDetails, parseShelves, pickBook } from '../../netlify/lib/goodreads';
 
 const book = (bookTitleBare: string, name: string) => ({ bookTitleBare, author: { name } });
 
@@ -33,4 +34,22 @@ test('requires the author to match when one is given', () => {
 	expect(pickBook(results, 'x', 'emile zola')).toBe(results[1]);
 	expect(pickBook(results, 'x', 'M. Aurel')).toBe(results[0]);
 	expect(pickBook(results, 'x', 'Stephen King')).toBeUndefined();
+});
+
+test('returns the author with clean spacing, and nothing for an unknown book', async () => {
+	const result = { ...book('The Talisman', 'Stephen  King'), workId: '1', ratingsCount: 5 };
+	const html =
+		'<div class="shelfStat"><a href="/genres/fiction">fiction</a> 7 people</div>';
+
+	global.fetch = jest.fn(async (url: string) => ({
+		ok: true,
+		json: async () => (url.includes('Talisman') ? [result] : []),
+		text: async () => html,
+	})) as unknown as typeof fetch;
+
+	expect(await getBookDetails('The Talisman', '')).toEqual({
+		author: 'Stephen King',
+		shelves: [{ name: 'fiction', count: 7 }],
+	});
+	expect(await getBookDetails('zzqqxxyy', '')).toEqual({ author: '', shelves: [] });
 });

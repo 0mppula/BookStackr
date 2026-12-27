@@ -29,18 +29,18 @@ Firebase reads its config from the `REACT_APP_FIREBASE_*` variables listed in `s
 - `netlify/functions`: serverless functions. `netlify/lib`: code they share.
 - `src/setupProxy.js`: mounts the function on the dev server. A new function must be added here too.
 
-## Goodreads category suggestions
+## Goodreads suggestions
 
-The Add Book form fills in up to 3 categories. The Edit Book form deliberately does not.
+The Add Book form fills in the author and up to 3 categories from the title. The Edit Book form deliberately does not.
 
-1. `src/hooks/useSuggestedCategories.ts` waits 300ms after the title or author changes, then calls the function.
-2. `netlify/functions/book-shelves.js` finds the book through Goodreads' autocomplete JSON and reads shelf names and vote counts from its `/work/shelves/<workId>` page. It has to run on a server because Goodreads sends no CORS headers. The parsing is in `netlify/lib/goodreads.js`.
+1. `src/hooks/useBookSuggestions.ts` waits 300ms after the title, or an author typed by the user, changes and then calls the function.
+2. `netlify/functions/book-details.js` finds the book through Goodreads' autocomplete JSON, which also gives the first author, and reads shelf names and vote counts from its `/work/shelves/<workId>` page. It has to run on a server because Goodreads sends no CORS headers. The parsing is in `netlify/lib/goodreads.js`.
 3. `src/helpers/matchShelvesToCategories.ts` keeps the shelves that match an app category, most voted first.
 
 Rules to preserve:
 
 - Only suggest categories that exist in `bookCategories`.
-- Never overwrite categories the user picked by hand.
+- Never overwrite an author or categories the user entered by hand.
 - A failed lookup must never block adding a book.
 
 When adding a category, also add its common Goodreads spellings to `shelfAliases` if they differ from the category value.

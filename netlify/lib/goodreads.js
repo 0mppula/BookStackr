@@ -74,11 +74,14 @@ const findBook = async (title, author, signal) => {
 	);
 };
 
-/** Returns the shelves people have put the book on: [{ name: 'philosophy', count: 1462 }, ...] */
-const getBookShelves = async (title, author) => {
+/**
+ * Returns the author and the shelves people have put the book on:
+ * { author: 'Byung-Chul Han', shelves: [{ name: 'philosophy', count: 1462 }, ...] }
+ */
+const getBookDetails = async (title, author) => {
 	const signal = AbortSignal.timeout(LOOKUP_TIMEOUT_MS);
 	const book = await findBook(title, author, signal);
-	if (!book) return [];
+	if (!book) return { author: '', shelves: [] };
 
 	const workId = Number(book.workId);
 	if (!Number.isInteger(workId)) throw new Error('Unexpected Goodreads work id');
@@ -90,7 +93,10 @@ const getBookShelves = async (title, author) => {
 		throw new Error('Could not read any shelves from the Goodreads page');
 	}
 
-	return shelves;
+	// Goodreads only gives the first author of a book here. Some names have repeated spaces.
+	const firstAuthor = (book.author?.name || '').replace(/\s+/g, ' ').trim();
+
+	return { author: firstAuthor, shelves };
 };
 
-module.exports = { getBookShelves, parseShelves, pickBook };
+module.exports = { getBookDetails, parseShelves, pickBook };

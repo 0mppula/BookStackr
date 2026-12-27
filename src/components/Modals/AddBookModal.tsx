@@ -6,9 +6,9 @@ import { RootState } from '../../app/store';
 import { bookCategories, bookMediums, bookStatuses } from '../../assets/data/bookSelectValues';
 import { addBook } from '../../features/books/slice';
 import { selectMaxBookIndex } from '../../features/books/selectors';
+import useBookSuggestions from '../../hooks/useBookSuggestions';
 import useCloseOnOverlayClickOrEsc from '../../hooks/useCloseOnOverlayClickOrEsc';
 import useFocusTrap from '../../hooks/useFocusTrap';
-import useSuggestedCategories from '../../hooks/useSuggestedCategories';
 import { getInitialBookFormState } from '../FormComponents/FormData';
 import FormGroup from '../FormComponents/FormGroup';
 import { addBookReqBodyType, bookFormDataType, selectItemType } from '../FormComponents/FormTypes';
@@ -26,7 +26,8 @@ const AddBookModal: FC<AddBookModalProps> = ({ modalOpen, setModalOpen }) => {
 	const [formData, setFormData] = useState<bookFormDataType>(() =>
 		getInitialBookFormState(new Date().getFullYear())
 	);
-	// Once the user picks categories by hand, the suggestions no longer touch the field.
+	// Once the user edits one of these fields by hand, the suggestions no longer touch it.
+	const [authorEdited, setAuthorEdited] = useState(false);
 	const [categoryEdited, setCategoryEdited] = useState(false);
 	const maxBookIndex = useSelector((state: RootState) => selectMaxBookIndex(state));
 
@@ -40,20 +41,34 @@ const AddBookModal: FC<AddBookModalProps> = ({ modalOpen, setModalOpen }) => {
 
 	const { author, title, category, readingMedium, yearRead, status } = formData;
 
-	const suggestions = useSuggestedCategories(title.value, author.value, !categoryEdited);
+	// Search by author only if the user typed it, a suggested one would just repeat the lookup.
+	const suggestions = useBookSuggestions(
+		title.value,
+		authorEdited ? author.value : '',
+		!authorEdited || !categoryEdited
+	);
 
 	useEffect(() => {
-		if (categoryEdited) return;
+		const { author, categories } = suggestions;
 
 		setFormData((prevState) => ({
 			...prevState,
-			category: {
-				...prevState.category,
-				value: suggestions.categories.length ? [...suggestions.categories] : null,
-				error: suggestions.categories.length ? '' : prevState.category.error,
-			},
+			...(!authorEdited && {
+				author: {
+					...prevState.author,
+					value: author,
+					error: author ? '' : prevState.author.error,
+				},
+			}),
+			...(!categoryEdited && {
+				category: {
+					...prevState.category,
+					value: categories.length ? [...categories] : null,
+					error: categories.length ? '' : prevState.category.error,
+				},
+			}),
 		}));
-	}, [suggestions, categoryEdited]);
+	}, [suggestions, authorEdited, categoryEdited]);
 
 	const getCategoryHint = () => {
 		if (categoryEdited) return;
@@ -87,6 +102,7 @@ const AddBookModal: FC<AddBookModalProps> = ({ modalOpen, setModalOpen }) => {
 			dispatch(addBook(bookData));
 			setModalOpen(false);
 			setFormData(() => getInitialBookFormState(new Date().getFullYear()));
+			setAuthorEdited(false);
 			setCategoryEdited(false);
 		}
 	};
@@ -123,6 +139,8 @@ const AddBookModal: FC<AddBookModalProps> = ({ modalOpen, setModalOpen }) => {
 		const field = e.target.name;
 		const value = e.target.value;
 		const fieldObj = formData[field as keyof bookFormDataType];
+
+		if (field === 'author') setAuthorEdited(true);
 
 		setFormData((prevState) => ({ ...prevState, [field]: { ...fieldObj, value } }));
 	};
@@ -174,23 +192,23 @@ const AddBookModal: FC<AddBookModalProps> = ({ modalOpen, setModalOpen }) => {
 				<div className="modal-mody">
 					<FormGroup>
 						<TextInput
-							label="Author"
-							name="author"
-							placeholder="Enter author name..."
-							value={author.value}
-							error={author.error}
-							required={author.required}
-							handleChange={handleChange}
-							tabIndex={modalOpen ? 0 : -1}
-						/>
-
-						<TextInput
 							label="Title"
 							name="title"
 							placeholder="Enter books title name..."
 							value={title.value}
 							error={title.error}
 							required={title.required}
+							handleChange={handleChange}
+							tabIndex={modalOpen ? 0 : -1}
+						/>
+
+						<TextInput
+							label="Author"
+							name="author"
+							placeholder="Enter author name..."
+							value={author.value}
+							error={author.error}
+							required={author.required}
 							handleChange={handleChange}
 							tabIndex={modalOpen ? 0 : -1}
 						/>
@@ -208,7 +226,7 @@ const AddBookModal: FC<AddBookModalProps> = ({ modalOpen, setModalOpen }) => {
 							isSearchable
 							required={category.required}
 							error={category.error}
-							isLoading={suggestions.status === 'loading'}
+							isLoading={!categoryEdited && suggestions.status === 'loading'}
 							hint={getCategoryHint()}
 						/>
 					</FormGroup>

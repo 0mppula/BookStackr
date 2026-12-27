@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
-import useSuggestedCategories from './useSuggestedCategories';
+import useBookSuggestions from './useBookSuggestions';
 
 const respondWith = (name: string) => ({
 	ok: true,
-	json: async () => ({ shelves: [{ name, count: 10 }] }),
+	json: async () => ({ author: 'Some Author', shelves: [{ name, count: 10 }] }),
 });
 
 const advance = (ms: number) =>
@@ -12,7 +12,7 @@ const advance = (ms: number) =>
 	});
 
 const render = (title: string, enabled = true) =>
-	renderHook(({ title, enabled }) => useSuggestedCategories(title, '', enabled), {
+	renderHook(({ title, enabled }) => useBookSuggestions(title, '', enabled), {
 		initialProps: { title, enabled },
 	});
 
@@ -38,6 +38,7 @@ test('waits 300ms after the last change and looks up once', async () => {
 	expect(fetchMock.mock.calls[0][0]).toContain('title=Dune');
 	expect(result.current.status).toBe('done');
 	expect(result.current.categories.map(({ value }) => value)).toEqual(['philosophy']);
+	expect(result.current.author).toBe('Some Author');
 });
 
 test('ignores a slow response for a previous title', async () => {
@@ -66,5 +67,5 @@ test('reports a failed lookup', async () => {
 	fetchMock.mockResolvedValue({ ok: false, status: 502 });
 	const { result } = render('Dune');
 	await advance(300);
-	expect(result.current).toEqual({ status: 'error', categories: [] });
+	expect(result.current).toEqual({ status: 'error', author: '', categories: [] });
 });

@@ -217,23 +217,23 @@ const EditBookModal: FC<EditBookModalProps> = ({
 				<div className="modal-mody">
 					<FormGroup>
 						<TextInput
-							label="Author"
-							name="author"
-							placeholder="Enter author name..."
-							value={author.value}
-							error={author.error}
-							required={author.required}
-							handleChange={handleChange}
-							tabIndex={modalOpen ? 0 : -1}
-						/>
-
-						<TextInput
 							label="Title"
 							name="title"
 							placeholder="Enter books title name..."
 							value={title.value}
 							error={title.error}
 							required={title.required}
+							handleChange={handleChange}
+							tabIndex={modalOpen ? 0 : -1}
+						/>
+
+						<TextInput
+							label="Author"
+							name="author"
+							placeholder="Enter author name..."
+							value={author.value}
+							error={author.error}
+							required={author.required}
 							handleChange={handleChange}
 							tabIndex={modalOpen ? 0 : -1}
 						/>
