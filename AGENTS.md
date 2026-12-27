@@ -1,0 +1,57 @@
+# AGENTS.md
+
+Guidance for coding agents working on BookStackr, a book tracking app. See [readme.md](readme.md) for what the app does.
+
+## Stack
+
+React 18, TypeScript, Redux Toolkit, react-select and Chart.js on Create React App. Firebase handles Google sign-in and Firestore. Hosted on Netlify, with one serverless function.
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `npm ci` | Install dependencies |
+| `npm start` | Dev server, also serves the Netlify function (see below) |
+| `CI=true npm test` | Run all tests once |
+| `npx tsc --noEmit -p .` | Type check |
+| `npm run build` | Production build |
+
+Firebase reads its config from the `REACT_APP_FIREBASE_*` variables listed in `src/config/firebase.ts`. Put them in `.env`, which is git-ignored. Without real credentials, placeholder values are enough to run the signed-out app, which uses the mock books in `src/assets/data/books.ts`.
+
+`npm run build` prints existing ESLint warnings. With `CI=true` those warnings fail the build.
+
+## Layout
+
+- `src/Pages`, `src/components`: pages and UI. Forms are in `components/Modals` and `components/FormComponents`.
+- `src/features`: Redux slices and selectors.
+- `src/assets/data/bookSelectValues.ts`: the categories, mediums and statuses. This is the only list of categories.
+- `src/assets/styles`: global CSS. Colors are CSS variables in `index.css`.
+- `netlify/functions`: serverless functions. `netlify/lib`: code they share.
+- `src/setupProxy.js`: mounts the function on the dev server. A new function must be added here too.
+
+## Goodreads category suggestions
+
+The Add Book form fills in up to 3 categories. The Edit Book form deliberately does not.
+
+1. `src/hooks/useSuggestedCategories.ts` waits 300ms after the title or author changes, then calls the function.
+2. `netlify/functions/book-shelves.js` finds the book through Goodreads' autocomplete JSON and reads shelf names and vote counts from its `/work/shelves/<workId>` page. It has to run on a server because Goodreads sends no CORS headers. The parsing is in `netlify/lib/goodreads.js`.
+3. `src/helpers/matchShelvesToCategories.ts` keeps the shelves that match an app category, most voted first.
+
+Rules to preserve:
+
+- Only suggest categories that exist in `bookCategories`.
+- Never overwrite categories the user picked by hand.
+- A failed lookup must never block adding a book.
+
+When adding a category, also add its common Goodreads spellings to `shelfAliases` if they differ from the category value.
+
+Goodreads has no public API for this, so a markup change can break the parsing. The function then returns a 502 and the form asks the user to select manually. Goodreads' `robots.txt` disallows `/work`, so keep requests user-triggered, debounced and cached. Do not add bulk or background crawling.
+
+## Conventions
+
+- Tabs, single quotes, semicolons, and lines up to about 100 characters.
+- Components are typed as `FC<Props>` and exported as default. Type names start in lowercase (`bookType`), except component props.
+- Category values are lowercase, labels are title case.
+- Reuse `TextInput`, `SelectInput` and the existing CSS variables before adding new UI.
+- Tests sit next to the code as `*.test.ts`. Jest only finds tests under `src`, so tests for `netlify/lib` are in `src/helpers`. Tests must not call Goodreads.
+- Feature branches are named `FEATURE/<short-description>`.

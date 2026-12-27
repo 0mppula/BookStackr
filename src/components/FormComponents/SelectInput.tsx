@@ -17,6 +17,8 @@ interface SelectInputProps {
 	isSearchable?: boolean;
 	error?: string;
 	errorPlaceholder?: boolean;
+	isLoading?: boolean;
+	hint?: string;
 }
 
 const SelectInput: FC<SelectInputProps> = ({
@@ -31,6 +33,8 @@ const SelectInput: FC<SelectInputProps> = ({
 	isSearchable = false,
 	error,
 	errorPlaceholder = true,
+	isLoading = false,
+	hint,
 }) => {
 	const inputRef = useRef<any>(null);
 	return (
@@ -62,9 +66,15 @@ const SelectInput: FC<SelectInputProps> = ({
 					return selectValue.some((sv) => sv.label === option.label);
 				}}
 				isSearchable={isSearchable}
+				isLoading={isLoading}
 			/>
 
 			{errorPlaceholder && <div className="error">{error}</div>}
+			{hint && !error && (
+				<div className="input-hint" role="status">
+					{hint}
+				</div>
+			)}
 		</div>
 	);
 };
