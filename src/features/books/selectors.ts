@@ -97,8 +97,8 @@ export const selectBooksTableSelectFilterOptions = createSelector(
 			return;
 		});
 
-		// Sort the filter options in ascending and alphabetical order.
-		yearReadFilterOptions.sort((a, b) => a.value - b.value);
+		// Sort the years newest first, after the "All years" option, and the categories alphabetically.
+		yearReadFilterOptions.sort((a, b) => (b.value ?? Infinity) - (a.value ?? Infinity));
 		categoryFilterOptions.sort((a, b) => (a.label > b.label ? 1 : -1));
 
 		// If other yearReadFilterOptions or categoryFilterOptions are selected, remove the default filters.
