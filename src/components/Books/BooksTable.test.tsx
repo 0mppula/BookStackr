@@ -35,7 +35,7 @@ test.each([
 
 	render(
 		<Provider store={store}>
-			<BooksTable />
+			<BooksTable updateFilters={jest.fn()} />
 		</Provider>
 	);
 

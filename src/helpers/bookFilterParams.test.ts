@@ -1,3 +1,4 @@
+import { defaultSortBy } from './bookSort';
 import { defaultBookFilters, parseBookFilters, writeBookFilters } from './bookFilterParams';
 
 const parse = (search: string) => parseBookFilters(new URLSearchParams(search));
@@ -17,6 +18,7 @@ test('reads every filter, with the category color', () => {
 			{ label: '2023', value: 2023 },
 		],
 		categoryFilters: [{ label: 'self help', value: 'self help', color: '#45818e' }],
+		sortBy: defaultSortBy,
 	});
 });
 
@@ -27,7 +29,8 @@ test.each([
 	'status=none',
 	'year=2022&year=2023',
 	'category=science+fiction&category=novel',
-	'q=a&status=reading&year=2022&category=war',
+	'sort=-year&sort=title',
+	'q=a&status=reading&year=2022&category=war&sort=-title',
 ])('writes %s back unchanged', (search) => {
 	expect(roundTrip(search)).toBe(search);
 });

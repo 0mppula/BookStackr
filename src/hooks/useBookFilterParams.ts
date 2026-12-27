@@ -9,11 +9,13 @@ import {
 	writeBookFilters,
 } from '../helpers/bookFilterParams';
 
+export type updateBookFiltersType = (changes: Partial<bookFiltersType>) => void;
+
 /*
- * Keeps the book filters in the URL. The URL is the source of truth: the returned function only
+ * Keeps the book filters and sort order in the URL. The URL is the source of truth: the returned function only
  * changes the URL, and every URL change, also from a link or the back button, updates the store.
  */
-const useBookFilterParams = () => {
+const useBookFilterParams = (): updateBookFiltersType => {
 	const [searchParams, setSearchParams] = useSearchParams();
 	const dispatch = useDispatch();
 

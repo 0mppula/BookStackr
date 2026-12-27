@@ -11,25 +11,27 @@ import {
 	selectQueryFilteredBooks,
 } from '../../features/books/selectors';
 import { defaultBookFilters } from '../../helpers/bookFilterParams';
-import useBookFilterParams from '../../hooks/useBookFilterParams';
+import { updateBookFiltersType } from '../../hooks/useBookFilterParams';
 import { selectItemType } from '../FormComponents/FormTypes';
 import SelectInput from '../FormComponents/SelectInput';
 import AddBookModal from '../Modals/AddBookModal';
 import CustomCheckbox from './CustomCheckbox';
 
-const BooksTableTools: FC = () => {
+interface BooksTableToolsProps {
+	updateFilters: updateBookFiltersType;
+}
+
+const BooksTableTools: FC<BooksTableToolsProps> = ({ updateFilters }) => {
 	const [canGenerateCSV, setCanGenerateCSV] = useState(true);
 	const [addModalOpen, setAddModalOpen] = useState<boolean>(false);
 
 	const books = useSelector((state: RootState) => selectQueryFilteredBooks(state));
-	const { query, statusFilters, yearReadFilters, categoryFilters } = useSelector(
+	const { query, statusFilters, yearReadFilters, categoryFilters, sortBy } = useSelector(
 		(state: RootState) => selectBookFilters(state)
 	);
 	const { yearReadFilterOptions, categoryFilterOptions } = useSelector((state: RootState) =>
 		selectBooksTableSelectFilterOptions(state)
 	);
-
-	const updateFilters = useBookFilterParams();
 
 	// The search as typed, which is applied after a short delay.
 	const [internalQuery, setInternalQuery] = useState(query);
@@ -183,7 +185,8 @@ const BooksTableTools: FC = () => {
 							disabled={!bookFiltersSelected}
 							className="btn-icon"
 							onClick={() => {
-								updateFilters(defaultBookFilters);
+								// Sorting hides no books, so it is not a filter to clear.
+								updateFilters({ ...defaultBookFilters, sortBy });
 								setInternalQuery('');
 							}}
 						>

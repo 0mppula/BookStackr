@@ -53,6 +53,7 @@ test('sets the search and every filter, and nothing else', () => {
 		statusFilters: ['read'],
 		yearReadFilters: [{ label: '2022', value: 2022 }],
 		categoryFilters: [{ label: 'novel', value: 'novel' }],
+		sortBy: [{ id: 'title', desc: false }],
 	};
 
 	store.dispatch(setFilters(filters));

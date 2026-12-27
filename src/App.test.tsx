@@ -159,6 +159,36 @@ describe('filters in the URL', () => {
 		expect(row('Meditations')).not.toBeInTheDocument();
 	});
 
+	test('keeps the sort order through the stats page and when clearing the filters', async () => {
+		const titles = () =>
+			screen
+				.getAllByRole('row')
+				.slice(1)
+				.map((row) => within(row).getAllByRole('cell')[2].textContent);
+		const header = (name: RegExp) => screen.getByRole('columnheader', { name });
+
+		await renderApp('/books?year=2023&sort=title');
+		expect(titles()).toEqual(['Atomic Habits', 'Meditations']);
+
+		userEvent.click(header(/^Title/));
+		expect(url).toBe('/books?year=2023&sort=-title');
+		expect(titles()).toEqual(['Meditations', 'Atomic Habits']);
+
+		userEvent.click(screen.getByRole('link', { name: 'Stats' }));
+		userEvent.click(screen.getByRole('link', { name: 'Books' }));
+		userEvent.click(screen.getByRole('button', { name: 'Clear all filters' }));
+		expect(url).toBe('/books?sort=-title');
+		expect(titles()).toEqual(['Meditations', 'Dune', 'Atomic Habits']);
+
+		userEvent.click(header(/^Year/));
+		userEvent.click(header(/^Title/), { shiftKey: true });
+		expect(url).toBe('/books?sort=year&sort=title');
+		expect(titles()).toEqual(['Dune', 'Atomic Habits', 'Meditations']);
+
+		userEvent.click(header(/^Edit/));
+		expect(url).toBe('/books?sort=year&sort=title');
+	});
+
 	test('follows the back button', async () => {
 		await renderApp('/books?q=dune');
 		act(() => navigate('/books?q=meditations'));

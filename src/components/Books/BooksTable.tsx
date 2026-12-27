@@ -11,7 +11,13 @@ import {
 } from 'react-icons/hi2';
 
 import { RootState } from '../../app/store';
-import { selectBooksLoadingState, selectQueryFilteredBooks } from '../../features/books/selectors';
+import {
+	selectBookFilters,
+	selectBooksLoadingState,
+	selectQueryFilteredBooks,
+} from '../../features/books/selectors';
+import { toggleSortBy } from '../../helpers/bookSort';
+import { updateBookFiltersType } from '../../hooks/useBookFilterParams';
 import EditBookModal from '../Modals/EditBookModal';
 import CategoryLink from '../shared/CategoryLink';
 
@@ -26,11 +32,16 @@ interface ColumnType {
 	status: string;
 }
 
-const BooksTable: FC = () => {
+interface BooksTableProps {
+	updateFilters: updateBookFiltersType;
+}
+
+const BooksTable: FC<BooksTableProps> = ({ updateFilters }) => {
 	const [editModalOpen, setEditModalOpen] = useState<boolean>(false);
 	const [editBookId, setEditBookId] = useState<null | string>(null);
 
 	const books = useSelector((state: RootState) => selectQueryFilteredBooks(state));
+	const { sortBy } = useSelector((state: RootState) => selectBookFilters(state));
 	const booksLoading = useSelector((state: RootState) => selectBooksLoadingState(state));
 
 	const data: any = useMemo(() => books, [books]);
@@ -115,10 +126,9 @@ const BooksTable: FC = () => {
 			columns,
 			data,
 			// @ts-ignore
-			autoResetSortBy: false,
-			// Show the most recently added books first.
-			// @ts-ignore
-			initialState: { pageSize: 25, sortBy: [{ id: 'index', desc: true }] },
+			initialState: { pageSize: 25 },
+			// The sort order comes from the URL, by way of the store.
+			useControlledState: (state: any) => ({ ...state, sortBy }),
 		},
 		useSortBy,
 		usePagination
@@ -146,6 +156,12 @@ const BooksTable: FC = () => {
 										{...column.getHeaderProps([
 											{ className: column.id },
 											column.getSortByToggleProps(),
+											column.canSort && {
+												onClick: (e: React.MouseEvent) =>
+													updateFilters({
+														sortBy: toggleSortBy(sortBy, column.id, e.shiftKey),
+													}),
+											},
 										])}
 									>
 										{column.render('Header')}

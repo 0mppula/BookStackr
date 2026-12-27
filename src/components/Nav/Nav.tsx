@@ -19,7 +19,7 @@ const Nav: FC = () => {
 	const { user } = useSelector((state: RootState) => selectAuthState(state));
 	const bookFilters = useSelector((state: RootState) => selectBookFilters(state));
 
-	// Keep the selected filters when returning to the books page.
+	// Keep the selected filters and sort order when returning to the books page.
 	const booksLink = { pathname: '/books', search: writeBookFilters(bookFilters).toString() };
 
 	const dispatch = useDispatch();
